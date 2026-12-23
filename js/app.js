@@ -4,11 +4,12 @@
 const $ = s => document.querySelector(s);
 const melange = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const hasard = a => a[Math.floor(Math.random() * a.length)];
-const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+// Échappe le texte et colle la ponctuation française au mot voisin (espaces insécables)
+const esc = s => String(s).replace(/ ([»?!:;])/g, '\u00a0$1').replace(/« /g, '«\u00a0').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 // ═════════════════════════════════════════════ sauvegarde et progression
 const CLE = 'grimoire-sophismes-v1';
-const vierge = () => ({ found: {}, pts: {}, encre: 0, serieMax: 0, rep: 0, justes: 0, debats: {} });
+const vierge = () => ({ found: {}, pts: {}, encre: 0, serieMax: 0, rep: 0, justes: 0, debats: {}, affaires: {} });
 let S = (() => { try { return Object.assign(vierge(), JSON.parse(localStorage.getItem(CLE)) || {}); } catch (e) { return vierge(); } })();
 const sauver = () => { try { localStorage.setItem(CLE, JSON.stringify(S)); } catch (e) {} };
 
@@ -21,6 +22,7 @@ const RANGS = [[0, 'Apprenti lecteur'], [5, 'Copiste'], [15, 'Scribe'], [35, 'É
 const rang = () => RANGS.filter(r => score() >= r[0]).pop()[1];
 const MODES = {
   apprenti: { nom: 'Apprenti', ico: '🕯️', desc: "Sophisme ou argument correct ? Chaque sophisme débusqué brise le sceau de sa page.", req: 0 },
+  enquete: { nom: 'Enquête', ico: '🔍', desc: "Qu'est-ce qui vous ferait y croire davantage ? Ajoutez des piliers sous une affirmation.", req: 0 },
   compagnon: { nom: 'Compagnon', ico: '🗝️', desc: "Trouvez la bonne étiquette parmi quatre.", req: 6 },
   maitre: { nom: 'Maître', ico: '🪶', desc: "Écrivez le nom du sophisme. L'orthographe est pardonnée, l'approximation expliquée.", req: 15 },
   debats: { nom: 'Débats', ico: '⚖️', desc: "Dans un vrai échange, cliquez sur la réplique fautive, puis nommez le sophisme.", req: 10 },
@@ -38,6 +40,35 @@ const APPUIS = {
   3: { nom: 'Plusieurs appuis', def: 'Des preuves différentes qui se recoupent, ou un fait bien établi.' },
   4: { nom: 'Ça découle', def: 'Un calcul, une règle ou une définition : vrai si le point de départ est vrai.' },
 };
+
+// Le même pont, vu par en dessous : sur quoi repose le tablier ?
+// 1 : une bulle (la parole de quelqu'un) ; 2 : un pilier ; 3 : deux piliers ; 4 : un seul bloc taillé dans la rive de départ.
+function piliers(n, photo = false, cls = '') {
+  const D = '#4a3622', ROC = '#9c8462', PIERRE = '#a8916d', haut = photo ? 46 : 8, y = haut + 8, bas = y + 50;
+  const pile = x => `<rect x="${x - 8}" y="${y + 9}" width="16" height="${bas - y - 9}" fill="${PIERRE}" stroke="${D}" stroke-width="2"/>`;
+  let s = `<svg class="piliers ${cls}" viewBox="0 0 220 ${bas + 8}" role="img" aria-label="${APPUIS[n].nom}">`;
+  s += `<path d="M0,${bas - 6} q14,-5 28,0 t28,0 t28,0 t28,0 t28,0 t28,0 t28,0 t28,0 L220,${bas + 8} L0,${bas + 8}Z" fill="#7f9aa3" opacity=".55"/>`;
+  if (n === 4) s += `<path d="M0,${y} L186,${y} L186,${y + 13} L62,${y + 13} Q46,${y + 18} 42,${bas} L0,${bas}Z" fill="${ROC}" stroke="${D}" stroke-width="2"/>`;
+  else s += `<path d="M0,${y} L36,${y} L42,${bas} L0,${bas}Z" fill="${ROC}" stroke="${D}" stroke-width="2"/>`;
+  s += `<path d="M220,${y} L184,${y} L178,${bas} L220,${bas}Z" fill="${ROC}" stroke="${D}" stroke-width="2"/>`;
+  if (n === 1) {
+    s += `<path d="M36,${y + 2} Q110,${y + 16} 184,${y + 2}" fill="none" stroke="#b3261e" stroke-width="5" stroke-dasharray="9 6"/>`;
+    s += `<path d="M74,${y + 17} h72 q8,0 8,8 v7 q0,8 -8,8 h-46 l-12,9 l2,-9 h-16 q-8,0 -8,-8 v-7 q0,-8 8,-8Z" fill="#fbf3de" stroke="${D}" stroke-width="1.6"/><text x="110" y="${y + 32}" text-anchor="middle">« croyez-moi »</text>`;
+  } else if (n < 4) {
+    s += n === 2 ? pile(110) : pile(80) + pile(140);
+    s += `<rect x="34" y="${y}" width="152" height="9" fill="#b89c74" stroke="${D}" stroke-width="2"/>`;
+  }
+  if (photo) s += `<g transform="translate(110 ${n === 1 ? y + 7 : y}) rotate(${n === 1 ? -9 : 0})">${dessinPhoto()}</g>`;
+  return s + '</svg>';
+}
+// La photo de l'enfant blessé (posée debout, le bas au point 0,0)
+function dessinPhoto() {
+  const D = '#4a3622';
+  return `<rect x="-19" y="-46" width="38" height="46" fill="#fffdf6" stroke="${D}" stroke-width="1.5"/><rect x="-15" y="-42" width="30" height="31" fill="#b9c7c4"/>
+    <path d="M-11,-11 q0,-11 11,-11 t11,11Z" fill="#7a5a86"/><circle cx="0" cy="-28" r="8" fill="#e9bd97"/><path d="M-8,-29 q1,-9 8,-9 t8,9 q-3,-4 -8,-4 t-8,4Z" fill="#5b3a22"/>
+    <path d="M-8,-31 L8,-34 L8,-30 L-8,-27Z" fill="#fff" stroke="#c9b9a0" stroke-width=".6"/><circle cx="4" cy="-32" r="1.5" fill="#b3261e"/>
+    <circle cx="-3" cy="-26" r="1" fill="${D}"/><circle cx="3" cy="-26" r="1" fill="${D}"/><path d="M-2.5,-21.6 q2.5,-2 5,0" stroke="${D}" stroke-width="1" fill="none"/>`;
+}
 
 function toast(html) {
   const t = document.createElement('div'); t.className = 'toast'; t.innerHTML = html;
@@ -140,13 +171,14 @@ function accueil() {
 
 // ═════════════════════════════════════════════ le livre
 const PAGES = (() => {
-  const p = [{ t: 'titre' }, { t: 'sommaire' }, { t: 'carte' }, { t: 'mode' }];
+  const p = [{ t: 'titre' }, { t: 'sommaire' }, { t: 'carte' }, { t: 'mode' }, { t: 'appuis' }, { t: 'photo' }];
   for (const c of CHAPITRES) { p.push({ t: 'chap', ch: c.id }); for (const s of SOPHISMES.filter(s => s.ch === c.id)) p.push({ t: 'soph', id: s.id }); }
   p.push({ t: 'fin' });
   if (p.length % 2) p.push({ t: 'blanc' });
   return p;
 })();
 const indexChap = id => PAGES.findIndex(p => p.t === 'chap' && p.ch === id);
+const indexAppuis = PAGES.findIndex(p => p.t === 'appuis');
 const indexSoph = id => PAGES.findIndex(p => p.t === 'soph' && p.id === id);
 let pos = 0, anim = false;
 const simple = () => window.matchMedia('(max-width: 820px)').matches;
@@ -162,6 +194,7 @@ function htmlPage(i) {
   } else if (p.t === 'sommaire') {
     h = `<h2>Sommaire</h2><div class="sommaire"><ul>
       <li data-goto="2"><span class="num">✦</span><span class="nom">La carte du pont</span></li>
+      <li data-goto="${indexAppuis}"><span class="num">✦</span><span class="nom">Sur quoi ça repose ?</span></li>
       ${CHAPITRES.map(c => { const l = SOPHISMES.filter(s => s.ch === c.id); return `<li data-goto="${indexChap(c.id)}"><span class="num">${c.num}</span><span class="nom">${c.nom}<br><small><i>${c.sous}</i></small></span><span class="compte">${l.filter(s => trouve(s.id)).length}/${l.length}</span></li>`; }).join('')}
       </ul></div>`;
   } else if (p.t === 'carte') {
@@ -175,6 +208,16 @@ function htmlPage(i) {
       <p>Chaque bonne réponse remplit les <b>trois sceaux de maîtrise</b> du sophisme ${htmlSceaux('__')}.</p>
       <p>Retenez surtout <b>où le pont casse</b> : c'est la question à se poser qui vous fera reconnaître un sophisme que vous n'avez jamais vu.</p>
       <div class="filet">❦</div><p style="text-align:center"><button class="btn-lecon" data-entr="1">Aller à l'entraînement</button></p>`;
+  } else if (p.t === 'appuis') {
+    h = `<h2>Sur quoi ça repose ?</h2><p>Sans sophisme, le pont est bien dessiné. Ça ne dit pas encore qu'il tient&nbsp;: <b>regardez dessous</b>.</p>
+      <div class="liste-appuis">${[1, 2, 3, 4].map(n => `<div>${piliers(n)}<p><b>${APPUIS[n].nom}</b><br>${APPUIS[n].def}</p></div>`).join('')}</div>
+      <div class="question">«&nbsp;Qu'est-ce que je pourrais aller voir moi-même&nbsp;?&nbsp;»</div>`;
+  } else if (p.t === 'photo') {
+    const etage = (n, t) => `<div>${piliers(n, true)}<p><b>${APPUIS[n].nom}</b><br><i>${esc(t)}</i></p></div>`;
+    h = `<h2>La même photo</h2><p>«&nbsp;Elle est authentique et date d'hier.&nbsp;» La phrase ne change pas. Ce qui la porte, si.</p>
+      <div class="liste-appuis photo">${etage(1, "« J'ai vérifié, croyez-moi. »") + etage(2, '« Elle est sur le site d’une agence, signée et datée. »') + etage(3, '« Une autre agence a photographié la même scène. »')}</div>
+      <p class="encadre">Dix sites qui recopient la même agence, c'est toujours <b>un seul pilier</b>.</p>
+      <p style="text-align:center"><button class="btn-lecon" data-enquete="1">Mener l'enquête ›</button></p>`;
   } else if (p.t === 'chap') {
     const c = CHAP[p.ch], l = SOPHISMES.filter(s => s.ch === c.id);
     h = `<div class="surtitre">Chapitre ${c.num} · ${c.sous}</div><h2>${c.nom}</h2>${pont(c.id)}
@@ -236,10 +279,11 @@ function allerA(i) {
 
 // clics dans le livre
 $('#livre').addEventListener('click', e => {
-  const t = e.target.closest('[data-goto],[data-lecon],[data-entr]');
+  const t = e.target.closest('[data-goto],[data-lecon],[data-entr],[data-enquete]');
   if (!t || anim) return;
   if (t.dataset.lecon) ouvrirLecon(t.dataset.lecon);
   else if (t.dataset.entr) entrainement();
+  else if (t.dataset.enquete) lancer('enquete');
   else allerA(+t.dataset.goto);
 });
 $('#prec').onclick = () => tourner(-1);
@@ -341,6 +385,7 @@ function entrainement() {
 const NB_Q = 10;
 let Q = null;
 function choisirItems(mode) {
+  if (mode === 'enquete') return choisirAffaires();
   const soph = TOUTES.filter(x => x.f), correct = TOUTES.filter(x => !x.f);
   const neufs = soph.filter(x => !trouve(x.f)), connus = soph.filter(x => trouve(x.f));
   const pris = new Set(), res = [];
@@ -371,9 +416,10 @@ function options(id) {
   const autres = melange(SOPHISMES.filter(s => s.ch !== ch && !proches.has(s.id))).slice(0, 3 - meme.length);
   return melange([SOPH[id], ...meme, ...autres]);
 }
+const progres = () => `<div class="progres">${Q.items.map((_, k) => `<i class="${k < Q.i ? (Q.bilan[k] ? 'ok' : 'ko') : ''}"></i>`).join('')}</div>`;
 function question() {
-  const x = Q.items[Q.i];
-  const prog = `<div class="progres">${Q.items.map((_, k) => `<i class="${k < Q.i ? (Q.bilan[k] ? 'ok' : 'ko') : ''}"></i>`).join('')}</div>`;
+  if (Q.mode === 'enquete') return questionEnquete();
+  const x = Q.items[Q.i], prog = progres();
   let rep = '';
   if (Q.mode === 'apprenti') rep = `<div class="consigne">Sophisme ou argument correct ?</div><div class="reponses deux"><button class="rep" data-v="1">Sophisme</button><button class="rep" data-v="0">Argument correct</button></div>`;
   else if (Q.mode === 'compagnon') { Q.opts = options(x.f || x.s); rep = `<div class="consigne">Quel est ce sophisme ? (ou n'y en a-t-il pas ?)</div><div class="reponses">${Q.opts.map(s => `<button class="rep" data-id="${s.id}">${s.n}</button>`).join('')}<button class="rep aucun" data-id="aucun">✓ Pas de sophisme</button></div>`; }
@@ -456,6 +502,41 @@ function corriger(b) {
   }
 }
 
+// ═════════════════════════════════════════════ les enquêtes (js/enquetes.js)
+const NB_AFFAIRES = 5;                            // 5 affaires de 2 étapes = 10 questions
+// Les affaires les moins jouées d'abord, pour ne pas revoir toujours les mêmes
+function choisirAffaires() {
+  const vues = a => S.affaires[a.id] || 0;
+  return melange(melange(AFFAIRES).sort((a, b) => vues(a) - vues(b)).slice(0, NB_AFFAIRES)).flatMap(a => a.etapes.map((e, etape) => ({ a, e, etape })));
+}
+function questionEnquete() {
+  const { a, e, etape } = Q.items[Q.i], niveau = etape + 1;
+  const choix = melange([{ ...e.bon, bon: true }, ...e.pieges]);
+  $('#ecran-exercice').innerHTML = `<div class="panneau">${progres()}<div class="carte-q"><div class="surtitre">Enquête · affaire ${Math.floor(Q.i / 2) + 1}/${Q.items.length / 2} · étape ${etape + 1}/2</div>
+    <p class="enonce">${esc(a.t)}</p>
+    <div class="etat-pont">${piliers(niveau)}<p>Pour l'instant : <b>${APPUIS[niveau].nom}</b>${etape ? `<br><span class="famille">${esc(a.etapes[0].bon.t)}</span>` : ''}</p></div>
+    <div class="consigne">Qu'est-ce qui vous ferait y croire davantage ?</div>
+    <div class="reponses">${choix.map((c, k) => `<button class="rep" data-k="${k}">${esc(c.t)}</button>`).join('')}</div><div id="retour"></div></div></div>`;
+  $('#ecran-exercice').scrollTop = 0;
+  $('#ecran-exercice').querySelectorAll('.rep').forEach(b => b.onclick = () => corrigerEnquete(b, choix));
+}
+function corrigerEnquete(b, choix) {
+  const { a, e, etape } = Q.items[Q.i], c = choix[+b.dataset.k], juste = !!c.bon, niveau = etape + 2;
+  $('#ecran-exercice').querySelectorAll('.rep').forEach(r => {
+    const x = choix[+r.dataset.k];
+    if (x.bon) r.classList.add('bonne');
+    else if (r === b) r.classList.add('mauvaise');     // sa raison est donnée juste en dessous
+    else r.insertAdjacentHTML('beforeend', `<small>${esc(x.x)}</small>`);
+  });
+  gagner(null, 0, juste ? 2 : 0);
+  if (etape) S.affaires[a.id] = (S.affaires[a.id] || 0) + 1;
+  const piege = c.s ? `<p class="famille">${trouve(c.s) ? `C'est le piège de la page « ${SOPH[c.s].n} ».` : 'C\'est un sophisme dont la page est encore scellée.'}</p>` : '';
+  finQuestion(juste, `<h4>${juste ? '✔ Exact : un pilier de plus' : '✘ Ça n\'ajoute pas de pilier'}</h4>`
+    + (juste ? `<p>${esc(c.x)}</p>` : `<p>${esc(c.x)}</p>${piege}<p><b>Ce qui aide vraiment :</b> ${esc(e.bon.t)} ${esc(e.bon.x)}</p>`)
+    + `<div class="etat-pont">${piliers(niveau, false, 'monte')}<p>Maintenant : <b>${APPUIS[niveau].nom}</b></p></div>`
+    + (etape ? `<div class="appuis"><p><b>Ce qui manque encore :</b> ${esc(a.fin)}</p></div>` : ''), juste ? 'ok' : 'ko');
+}
+
 // niveau Maître : reconnaissance tolérante du nom
 const norm = s => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[’'`]/g, ' ').replace(/[^a-z0-9]+/g, ' ')
   .replace(/\b(le|la|les|l|un|une|du|des|de|d|c est|sophisme|argument de|argument du|argument)\b/g, ' ').replace(/\s+/g, ' ').trim();
@@ -506,7 +587,7 @@ function bilan() {
     <div class="actions" style="justify-content:center"><button class="btn" id="rejouer">Rejouer</button><button class="btn sombre" id="versLivre">Ouvrir le grimoire</button><button class="btn sombre" id="versSalle">Salle d'entraînement</button></div>
   </div></div>`;
   $('#rejouer').onclick = () => lancer(m);
-  $('#versLivre').onclick = () => ouvrirLivre(Q.nouveaux.length ? indexSoph(Q.nouveaux[0]) : undefined);
+  $('#versLivre').onclick = () => ouvrirLivre(Q.nouveaux.length ? indexSoph(Q.nouveaux[0]) : m === 'enquete' ? indexAppuis : undefined);
   $('#versSalle').onclick = entrainement;
 }
 

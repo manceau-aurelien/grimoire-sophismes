@@ -5,7 +5,7 @@ Appli web (PC et téléphone, installable, hors ligne) pour apprendre à repére
 - **Le Grimoire** : un livre ancien dont les pages se tournent. 36 sophismes en 6 chapitres, classés selon
   **l'endroit où l'argument casse** (le schéma du pont : fondations, arche, portée, pont vers ailleurs, mots, terrain).
   Chaque page est scellée tant que le sophisme n'a pas été débusqué ; un clic ouvre la leçon complète et un mini-quiz.
-- **L'entraînement** : Apprenti (sophisme ou pas ?), Compagnon (4 étiquettes), Maître (écrire le nom, tolérant
+- **L'entraînement** : Apprenti (sophisme ou pas ?), Enquête (quelle preuve ferait y croire davantage ?), Compagnon (4 étiquettes), Maître (écrire le nom, tolérant
   aux fautes, « presque » si l'on nomme la famille), et Débats (cliquer la réplique fautive, puis la nommer).
 - Progression incrémentale : pages débloquées, 3 sceaux de maîtrise par sophisme, encre, rangs du lecteur.
 
@@ -43,6 +43,15 @@ apporte. Chaque argument correct des 36 sophismes porte :
 
 Pour choisir `n`, se demander : « qu'est-ce que je pourrais aller voir moi-même ? ». Une source citée sans dire laquelle (« des études
 montrent ») vaut « sur parole », sauf si le fait est bien établi par ailleurs.
+
+Le dessin : le même pont, vu par en dessous (`piliers(n)` dans `app.js`). Sur parole, il ne tient que sur une bulle ; un appui, un
+pilier ; plusieurs appuis, deux piliers ; ça découle, un seul bloc taillé dans la rive de départ. Il sert aux deux pages du livre
+(« Sur quoi ça repose ? » et « La même photo ») et aux enquêtes.
+
+**Enquêtes** (`js/enquetes.js`, `AFFAIRES`) : 15 affaires de 2 étapes, 5 par série, les moins jouées d'abord (`S.affaires`). Chaque étape
+propose une vraie preuve et deux pièges ; un piège porte `s` si c'est un sophisme du Grimoire. À tenir en ajoutant une affaire : la
+deuxième preuve doit être indépendante de la première (dix copies d'une même source ne font qu'un appui), et la bonne réponse ne doit
+pas se repérer à sa longueur.
 
 Ajouter un exercice : une ligne dans `EXERCICES` (`f` = id du sophisme, ou `null` + `s`, `n`, `a` et `m` pour un argument correct).
 Personnages politiques fictifs, camps variés, aucune fausse citation attribuée à une personne réelle.
