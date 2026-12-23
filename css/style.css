@@ -262,6 +262,7 @@ main { position: relative; height: calc(100% - var(--barre)); }
 .echelle .niv { border: 1px solid var(--encre2); background: var(--parch2); border-radius: 8px; padding: 8px 10px; color: var(--encre); text-align: left; font-size: 16px; }
 .echelle .niv span { display: block; font-size: 14px; color: var(--encre2); margin-top: 2px; }
 .echelle .niv:hover { filter: brightness(1.05); }
+.appuis { margin-top: 10px; padding-top: 8px; border-top: 1px solid rgba(90, 60, 30, .3); }
 @media (max-width: 520px) { .echelle { grid-template-columns: 1fr; } }
 
 /* ───── installation et sauvegarde */

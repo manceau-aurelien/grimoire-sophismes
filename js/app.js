@@ -30,12 +30,13 @@ const ouvert = m => nbTrouves() >= MODES[m].req;
 // Toutes les phrases d'entraînement : exercices.js + phrases-*.js (seulement celles des sophismes du Grimoire).
 // Au moins la moitié sont des arguments corrects, pour ne pas s'habituer à voir des sophismes partout.
 const TOUTES = [...EXERCICES, ...(window.PHRASES || []).filter(e => SOPH[e.f || e.s])];
-// Vérité probable des arguments corrects : sans sophisme ne veut pas dire certain.
-const VERITE = {
-  4: { nom: 'Démontré', def: 'La conclusion découle de faits établis : déduction valide ou preuves massives.' },
-  3: { nom: 'Très probable', def: 'Des preuves solides et convergentes : études, mesures, consensus des spécialistes.' },
-  2: { nom: 'Probable', def: 'Un bon indice, mais limité : on pourrait encore se tromper.' },
-  1: { nom: 'Simple piste', def: "Le raisonnement est honnête, mais il ne fait que suggérer : c'est à vérifier." },
+// Sur quoi repose un argument correct : sans sophisme ne veut pas dire vrai.
+// n: 0 dans les phrases = rien à évaluer (question, choix, demande de vérification) : on ne pose pas la question.
+const APPUIS = {
+  1: { nom: 'Sur parole', def: "Quelqu'un l'affirme ou le suppose, sans rien à aller voir." },
+  2: { nom: 'Un appui', def: 'Une source, une mesure ou une expérience précise, mais une seule.' },
+  3: { nom: 'Plusieurs appuis', def: 'Des preuves différentes qui se recoupent, ou un fait bien établi.' },
+  4: { nom: 'Ça découle', def: 'Un calcul, une règle ou une définition : vrai si le point de départ est vrai.' },
 };
 
 function toast(html) {
@@ -405,23 +406,24 @@ function finQuestion(juste, html, cls) {
   $('#retour').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
 const lienLecon = id => trouve(id) ? `<button class="btn-lecon" data-voir="${id}">Lire la leçon</button>` : '';
-// Argument correct : explication, ressemblance et vérité probable
+// Argument correct : explication, ressemblance, ce qui l'appuie et ce qui manque
 function texteCorrect(x, titre) {
-  return `<h4>${titre}</h4><p>${esc(x.x)}</p>${x.s && trouve(x.s) ? `<p class="famille">Il ressemble à : <b>${SOPH[x.s].n}</b>, mais il reste du bon côté de la frontière.</p>` : ''}`
-    + (x.v ? `<p class="famille">Vérité probable de la conclusion : <b>${VERITE[x.v].nom}</b> — ${VERITE[x.v].def}</p>` : '');
+  const appui = x.n
+    ? `<div class="appuis"><p><b>Sur quoi ça repose :</b> ${APPUIS[x.n].nom}</p><p><b>Ce qui l'appuie :</b> ${esc(x.a)}</p><p><b>Ce qui manque :</b> ${esc(x.m)}</p></div>`
+    : `<div class="appuis"><p><b>Rien à évaluer ici.</b> ${esc(x.a)}</p></div>`;
+  return `<h4>${titre}</h4><p>${esc(x.x)}</p>${x.s && trouve(x.s) ? `<p class="famille">Il ressemble à : <b>${SOPH[x.s].n}</b>, mais il reste du bon côté de la frontière.</p>` : ''}` + appui;
 }
-// Argument correct bien repéré : on demande à quel point la conclusion est sûre
-function demanderNiveau(x) {
+// Argument correct bien repéré : on demande sur quoi il repose
+function demanderAppui(x) {
   $('#ecran-exercice').querySelectorAll('.rep, #formNom button, #formNom input, #indice, #passe, #aucunM').forEach(b => b.disabled = true);
-  if (!x.v) { gagner(null, 0, 1); return finQuestion(true, texteCorrect(x, "✔ Exact, l'argument tient debout"), 'ok'); }
-  $('#retour').innerHTML = `<div class="retour mi"><h4>✔ Exact, pas de sophisme.</h4><p>Mais sans sophisme ne veut pas dire certain : <b>à quel point la conclusion est-elle sûre ?</b></p>
-    <div class="echelle">${[4, 3, 2, 1].map(v => `<button class="niv" data-v="${v}"><b>${VERITE[v].nom}</b><span>${VERITE[v].def}</span></button>`).join('')}</div></div>`;
+  if (!x.n) { gagner(null, 0, 1); return finQuestion(true, texteCorrect(x, '✔ Exact, pas de sophisme'), 'ok'); }
+  $('#retour').innerHTML = `<div class="retour mi"><h4>✔ Exact, pas de sophisme.</h4><p>Le raisonnement est honnête, mais ça ne dit pas que c'est vrai. <b>Sur quoi ça repose ?</b></p>
+    <div class="echelle">${[1, 2, 3, 4].map(n => `<button class="niv" data-n="${n}"><b>${APPUIS[n].nom}</b><span>${APPUIS[n].def}</span></button>`).join('')}</div></div>`;
   $('#retour').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   $('#retour').querySelectorAll('.niv').forEach(b => b.onclick = () => {
-    const ecart = Math.abs(+b.dataset.v - x.v), nom = `« ${VERITE[x.v].nom} »`;
-    gagner(null, 0, ecart === 0 ? 2 : 1);
-    const titre = ecart === 0 ? `✔ Exact, et bien jaugé : ${nom}` : ecart === 1 ? `≈ Exact, et presque bien jaugé : plutôt ${nom}` : `✔ Exact, mais la conclusion est plutôt ${nom}`;
-    finQuestion(true, texteCorrect(x, titre), ecart <= 1 ? 'ok' : 'mi');
+    const juste = +b.dataset.n === x.n, entre = n => `«\u00a0${APPUIS[n].nom.replaceAll(' ', '\u00a0')}\u00a0»`;
+    gagner(null, 0, juste ? 2 : 1);
+    finQuestion(true, texteCorrect(x, juste ? `✔ Exact, et bien vu : ${entre(x.n)}` : `✔ Pas de sophisme, mais c'est ${entre(x.n)} plutôt que ${entre(b.dataset.n)}`), juste ? 'ok' : 'mi');
   });
 }
 function corriger(b) {
@@ -429,7 +431,7 @@ function corriger(b) {
   if (Q.mode !== 'apprenti' && !x.f) {     // Compagnon : argument correct
     const juste = b.dataset.id === 'aucun';
     b.classList.add(juste ? 'bonne' : 'mauvaise');
-    if (juste) return demanderNiveau(x);
+    if (juste) return demanderAppui(x);
     $('#ecran-exercice').querySelector('.rep.aucun').classList.add('bonne');
     return finQuestion(false, texteCorrect(x, "✘ Il n'y a pas de sophisme ici"), 'ko');
   }
@@ -441,7 +443,7 @@ function corriger(b) {
       if (juste) { nouveau = decouvrir(x.f); if (nouveau) Q.nouveaux.push(x.f); gagner(x.f, 1, 1); }
       finQuestion(juste, blocSoph(x.f, (juste ? '✔ Bien vu, c\'est un sophisme' : '✘ C\'était un sophisme') + (nouveau ? ' <span class="badge-nouveau">page débloquée</span>' : '')) + `<p>${esc(x.x)}</p>` + (juste ? '' : '<p class="famille">Trouvez-le une prochaine fois pour briser le sceau de sa page.</p>') + lienLecon(x.f), juste ? 'ok' : 'ko');
     } else {
-      if (juste) return demanderNiveau(x);
+      if (juste) return demanderAppui(x);
       finQuestion(false, texteCorrect(x, '✘ Cet argument est correct'), 'ko');
     }
   } else {
@@ -476,7 +478,7 @@ function reconnaitre(saisie) {
 function corrigerMaitre(saisie) {
   const x = Q.items[Q.i];
   if (!x.f) {      // argument correct
-    if (saisie === null) return demanderNiveau(x);
+    if (saisie === null) return demanderAppui(x);
     return finQuestion(false, texteCorrect(x, saisie ? `✘ Vous avez répondu « ${esc(saisie)} », mais il n'y a pas de sophisme ici` : "✘ Il n'y avait pas de sophisme ici"), 'ko');
   }
   if (saisie === null) return finQuestion(false, blocSoph(x.f, '✘ Il y avait bien un sophisme') + `<p>${esc(x.x)}</p>` + lienLecon(x.f), 'ko');

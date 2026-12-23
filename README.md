@@ -15,7 +15,8 @@ Appli web (PC et téléphone, installable, hors ligne) pour apprendre à repére
 - `js/exercices.js` : 132 exercices de départ et 6 débats ; `js/debats-2.js` : 6 débats de plus.
 - `js/phrases-grimoire-*.js` et `js/phrases-*.js` : phrases supplémentaires. L'appli n'utilise que celles de ses 36 sophismes
   (`TOUTES` dans `app.js`) : 372 phrases, dont 52 % d'arguments corrects. Une série Apprenti en compte 5 sur 10,
-  Compagnon et Maître 3 sur 10 (bouton « Pas de sophisme »), suivis d'une question sur la vérité probable.
+  Compagnon et Maître 3 sur 10 (bouton « Pas de sophisme »), suivis de la question « Sur quoi ça repose ? »
+  (`APPUIS` dans `app.js`), sauf quand il n'y a rien à évaluer.
 - `js/app.js` : livre, leçons, entraînement, débats, sauvegarde (`localStorage`, clé `grimoire-sophismes-v1`).
 - `js/installation.js` : bouton « Installer l'appli » (Android, PC ; mode d'emploi pour iPhone) et « Ma sauvegarde »
   (export/import de la progression par fichier ou par code). Icônes : `icon-192.png`, `icon-512.png`,
@@ -27,11 +28,23 @@ Appli web (PC et téléphone, installable, hors ligne) pour apprendre à repére
   modification de `recherche/inventaire.py`, relancer `python recherche/exporter_arbre.py`. Progression : clé
   `grimoire-arbre-proto`.
 
-- `js/phrases-*.js` : phrases ajoutées pour l'arbre (une par branche, plus `phrases-pistes.js`). Les phrases correctes
-  portent `v`, la vérité probable de leur conclusion : 4 démontré · 3 très probable · 2 probable · 1 simple piste.
+- `js/phrases-*.js` : phrases ajoutées pour l'arbre (une par branche, plus `phrases-pistes.js`). Leur champ `v`
+  (4 démontré · 3 très probable · 2 probable · 1 simple piste) est l'ancienne échelle, lue seulement par le prototype.
   Au moins la moitié des phrases doivent être correctes (consigne d'Aurélien).
 
-Ajouter un exercice : une ligne dans `EXERCICES` (`f` = id du sophisme, ou `null` + `s` pour un argument correct).
+## Sur quoi repose un argument correct (depuis le 23/12/2026)
+
+« J'ai vérifié : la photo est authentique » était classé « Très probable », à tort : sans sophisme ne veut pas
+dire vrai, et la parole d'une seule personne ne suffit pas. Il n'y a donc plus de probabilité à deviner. On regarde ce que la phrase
+apporte. Chaque argument correct des 36 sophismes porte :
+- `n` : 1 sur parole · 2 un appui · 3 plusieurs appuis · 4 ça découle (calcul, règle, définition) · 0 rien à évaluer (question, choix,
+  politesse, demande de vérification : la question n'est pas posée) ;
+- `a` : ce qui l'appuie (ou pourquoi il n'y a rien à évaluer) ; `m` : ce qui manque (absent si `n` vaut 0).
+
+Pour choisir `n`, se demander : « qu'est-ce que je pourrais aller voir moi-même ? ». Une source citée sans dire laquelle (« des études
+montrent ») vaut « sur parole », sauf si le fait est bien établi par ailleurs.
+
+Ajouter un exercice : une ligne dans `EXERCICES` (`f` = id du sophisme, ou `null` + `s`, `n`, `a` et `m` pour un argument correct).
 Personnages politiques fictifs, camps variés, aucune fausse citation attribuée à une personne réelle.
 
 En ligne : https://manceau-aurelien.github.io/grimoire-sophismes/ (republier seulement sur demande d'Aurélien).
